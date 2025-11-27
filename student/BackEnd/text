@@ -1,0 +1,42 @@
+project-root/
+│
+├── frontend/
+│   ├── index.html
+│   ├── css/
+│   ├── js/
+│   └── assets/
+│
+├── backend/
+│   ├── api/
+│   │   ├── auth/
+│   │   │   ├── login.php
+│   │   │   └── register.php
+│   │   ├── users/
+│   │   │   ├── profile.php
+│   │   │   └── update_profile.php
+│   │   ├── posts/
+│   │   │   ├── create.php
+│   │   │   ├── all_posts.php
+│   │   │   └── user_posts.php
+│   │   ├── reactions/
+│   │   │   └── react.php
+│   │   ├── comments/
+│   │   │   └── create.php
+│   │   └── friends/
+│   │       ├── list.php
+│   │       └── request.php
+│   ├── config/
+│   │   └── database.php
+│   ├── models/
+│   │   ├── User.php
+│   │   ├── Post.php
+│   │   ├── Reaction.php
+│   │   ├── Comment.php
+│   │   └── Friend.php
+│   └── controllers/
+│       ├── UserController.php
+│       ├── PostController.php
+│       └── AuthController.php
+│
+└── public/
+    └── (your public assets if using a framework)

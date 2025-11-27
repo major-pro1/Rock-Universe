@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="#8ec5ff"/>
+      <stop offset="100%" stop-color="#e0c3fc"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0%" stop-color="#6dd3b8" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#2b8c6b" stop-opacity="0.95"/>
+    </linearGradient>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#g1)"/>
+  <!-- distant ridge -->
+  <path d="M0 600 L180 460 L360 560 L540 420 L740 560 L980 440 L1200 560 L1600 480 L1600 900 L0 900 Z" fill="#2d5a3b" opacity="0.18"/>
+  <!-- farther mountains -->
+  <path d="M0 680 L160 520 L360 680 L620 520 L880 700 L1180 560 L1600 700 L1600 900 L0 900 Z" fill="#204428" opacity="0.26"/>
+  <!-- foreground trees silhouette -->
+  <g fill="#12381f" opacity="0.98">
+    <path d="M20 820 L60 740 L100 820 Z"/>
+    <path d="M80 820 L120 740 L160 820 Z"/>
+    <path d="M140 820 L180 740 L220 820 Z"/>
+    <path d="M220 820 L260 720 L300 820 Z"/>
+    <path d="M320 820 L360 740 L400 820 Z"/>
+    <path d="M420 820 L460 720 L500 820 Z"/>
+    <path d="M520 820 L560 740 L600 820 Z"/>
+    <path d="M620 820 L660 740 L700 820 Z"/>
+    <path d="M720 820 L760 720 L800 820 Z"/>
+    <path d="M820 820 L860 740 L900 820 Z"/>
+    <path d="M920 820 L960 720 L1000 820 Z"/>
+    <path d="M1020 820 L1060 740 L1100 820 Z"/>
+    <path d="M1120 820 L1160 720 L1200 820 Z"/>
+    <path d="M1220 820 L1260 740 L1300 820 Z"/>
+    <path d="M1320 820 L1360 720 L1400 820 Z"/>
+    <path d="M1420 820 L1460 740 L1500 820 Z"/>
+  </g>
+  <!-- gentle mist -->
+  <rect x="0" y="560" width="1600" height="240" fill="white" opacity="0.04"/>
+</svg>

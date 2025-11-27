@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Life Services — ROCK-UNIVERSE</title>
+<link rel="stylesheet" href="../library1.css">
+</head>
+<body>
+<header style="padding:20px;text-align:center;background:linear-gradient(90deg,#6a11cb,#2575fc);color:#fff;">
+  <h1>Campus Life Services</h1>
+  <p>Student ID & Wallet demo, health & wellbeing links and more (frontend only).</p>
+  <p><a href="../index.html" class="btn">Back to Home</a></p>
+</header>
+<main class="container" style="padding:20px;">
+  <section class="form-container"><h3>Digital Student ID</h3><div id="digitalId">No ID generated yet</div><button class="btn" id="genId">Generate ID</button></section>
+  <section style="margin-top:16px;" class="form-container"><h3>Wallet (demo)</h3><div id="walletBalance">ZMW 0</div><button class="btn" id="topUp">Top up ZMW 100</button></section>
+</main>
+<script>
+  let id = localStorage.getItem('studentId'); if(id) document.getElementById('digitalId').textContent = id; document.getElementById('genId').addEventListener('click', ()=>{id = 'SID-'+Math.random().toString(36).slice(2,9).toUpperCase(); localStorage.setItem('studentId', id); document.getElementById('digitalId').textContent = id});
+  let bal = parseInt(localStorage.getItem('wallet')||'0'); document.getElementById('walletBalance').textContent='ZMW '+bal; document.getElementById('topUp').addEventListener('click', ()=>{bal+=100; localStorage.setItem('wallet',bal); document.getElementById('walletBalance').textContent='ZMW '+bal});
+</script>
+</body>
+</html>

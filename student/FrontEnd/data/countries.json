@@ -1,0 +1,30 @@
+[
+  {
+    "code": "ZM",
+    "name": "Zambia",
+    "states": [
+      { "code": "LT", "name": "Lusaka" },
+      { "code": "CP", "name": "Copperbelt" },
+      { "code": "NR", "name": "Northern" },
+      { "code": "SB", "name": "Southern" }
+    ]
+  },
+  {
+    "code": "US",
+    "name": "United States",
+    "states": [
+      { "code": "CA", "name": "California" },
+      { "code": "NY", "name": "New York" },
+      { "code": "TX", "name": "Texas" }
+    ]
+  },
+  {
+    "code": "GB",
+    "name": "United Kingdom",
+    "states": [
+      { "code": "ENG", "name": "England" },
+      { "code": "SCT", "name": "Scotland" },
+      { "code": "WLS", "name": "Wales" }
+    ]
+  }
+]

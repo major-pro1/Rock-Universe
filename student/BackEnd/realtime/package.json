@@ -1,0 +1,12 @@
+{
+  "name": "rock-universe-realtime",
+  "version": "0.1.0",
+  "description": "WebSocket realtime server for ROCK-UNIVERSE (messaging, presence, live classroom)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.13.0"
+  }
+}

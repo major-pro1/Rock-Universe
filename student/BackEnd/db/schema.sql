@@ -1,0 +1,24 @@
+-- Minimal users table for Rock-Universe
+CREATE DATABASE IF NOT EXISTS `student_social` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `student_social`;
+
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `first_name` VARCHAR(100) NOT NULL,
+  `last_name` VARCHAR(100) NOT NULL,
+  `student_number` VARCHAR(64) DEFAULT NULL,
+  `program` VARCHAR(128) DEFAULT NULL,
+  `year` VARCHAR(16) DEFAULT NULL,
+  `email` VARCHAR(255) NOT NULL UNIQUE,
+  `password` VARCHAR(255) NOT NULL,
+  `phone` VARCHAR(64) DEFAULT NULL,
+  `nationality` VARCHAR(8) DEFAULT NULL,
+  `state` VARCHAR(128) DEFAULT NULL,
+  `dob` DATE DEFAULT NULL,
+  `profile_photo` VARCHAR(255) DEFAULT NULL,
+  `cover_photo` VARCHAR(255) DEFAULT NULL,
+  `bio` TEXT DEFAULT NULL,
+  `interests` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

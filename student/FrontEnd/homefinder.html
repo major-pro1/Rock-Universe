@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Makoshal Boarding Houses — Reservation Portal</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    /* ---------- BASE / LAYOUT ---------- */
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#0ea5a4;
+      --danger:#ef4444;
+      --shadow: 0 6px 18px rgba(24, 24, 24, 0.08);
+      --radius:12px;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0; background:var(--bg); color:#111827; line-height:1.4;
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:18px 20px; background:linear-gradient(90deg,#0ea5a4, #3b82f6); color:#fff;
+      box-shadow:0 4px 14px rgba(2,6,23,0.08);
+    }
+    header h1{margin:0;font-size:1.25rem}
+    header .controls{display:flex; gap:10px; align-items:center}
+    .container{max-width:1150px;margin:22px auto;padding:0 18px}
+
+    /* ---------- GRID ---------- */
+    .grid{
+      display:grid; grid-template-columns: 1fr 360px; gap:20px;
+    }
+
+    /* ---------- Listings ---------- */
+    .listings{display:grid; gap:16px}
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:14px;
+      box-shadow:var(--shadow);
+      display:flex; gap:12px; align-items:flex-start;
+    }
+    .thumb{
+      width:160px; height:110px; border-radius:10px; overflow:hidden; flex-shrink:0;
+      background:#eee; display:flex; align-items:center; justify-content:center;
+    }
+    .thumb img{width:100%; height:100%; object-fit:cover; display:block}
+    .meta{flex:1}
+    .meta h3{margin:0 0 6px 0; font-size:1.05rem}
+    .meta p{margin:0; color:var(--muted); font-size:0.92rem}
+    .meta .badge{display:inline-block; padding:6px 8px; border-radius:8px; background:#eef2ff; color:#3730a3; margin-right:8px; font-weight:600; font-size:0.8rem}
+    .meta .info-row{margin-top:8px; display:flex; gap:10px; align-items:center; color:var(--muted); font-size:0.9rem}
+
+    .actions{display:flex; flex-direction:column; gap:8px; align-items:flex-end}
+    button{cursor:pointer; border:0; padding:8px 12px; border-radius:10px; font-weight:600}
+    .btn-primary{background:var(--accent); color:white}
+    .btn-outline{background:transparent; border:1px solid #e6e7eb; color:var(--muted)}
+    .btn-danger{background:var(--danger); color:white}
+
+    /* ---------- Sidebar ---------- */
+    aside{background:var(--card); border-radius:var(--radius); padding:14px; box-shadow:var(--shadow); height:fit-content}
+    #map{height:360px; border-radius:8px; overflow:hidden; margin-bottom:10px}
+    .small{font-size:0.88rem; color:var(--muted)}
+
+    /* ---------- Modal ---------- */
+    .overlay{position:fixed; inset:0; background:rgba(2,6,23,0.5); display:none; align-items:center; justify-content:center; z-index:60}
+    .modal{width:680px; max-width:95%; background:var(--card); border-radius:12px; padding:16px; box-shadow:0 20px 60px rgba(2,6,23,0.25)}
+    .modal header{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px}
+    .form-row{display:flex; gap:8px; margin:8px 0}
+    .form-row > *{flex:1}
+    input[type="text"], input[type="number"], select, textarea{
+      width:100%; padding:10px; border-radius:8px; border:1px solid #e6e7eb; font-size:0.95rem
+    }
+    label{font-size:0.9rem; color:var(--muted); display:block; margin-bottom:6px}
+
+    /* ---------- Admin banner ---------- */
+    .admin-banner{background:linear-gradient(90deg,#fde68a,#fca5a5); color:#111; padding:8px 12px; border-radius:10px; font-weight:600; display:inline-block}
+
+    /* ---------- Responsive ---------- */
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .thumb{width:120px; height:90px}
+      aside{order:2}
+    }
+
+    /* ---------- small helpers ---------- */
+    .muted{color:var(--muted)}
+    .pill{display:inline-block;padding:6px 8px;border-radius:999px;background:#f3f4f6;font-weight:600;font-size:0.9rem}
+    .house-pointer { animation: bounce 2s infinite; }
+    @keyframes bounce { 0%{transform:translateY(0)}50%{transform:translateY(-8px)}100%{transform:translateY(0)} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ROCK-UNIVERSE BOARDING HOUSES</h1>
+    <div class="controls">
+      <div id="adminStatus" class="small muted">Not signed in</div>
+      <button id="adminLoginBtn" class="btn-outline">Admin Login</button>
+    <a href="index.html?openProfile=1"><button id="homrbtn" class="btn-outline">Home</button></a>
+      <button id="adminLogoutBtn" class="btn-outline" style="display:none">Admin Panel</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      <!-- LEFT: Listings -->
+      <main>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <span class="pill">Makoshal area</span>
+            <span style="margin-left:8px" class="small muted">Listings visible to students & public</span>
+          </div>
+          <div class="small muted">Tip: click a listing then "Reserve" to place a reservation</div>
+        </div>
+
+        <section class="listings" id="listings"></section>
+
+      </main>
+
+      <!-- RIGHT: Map & Admin -->
+      <aside>
+        <div id="map" aria-hidden="false"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div>
+            <div class="small muted">Your distance to selected house:</div>
+            <div id="distanceLabel" style="font-weight:700">—</div>
+          </div>
+          <div>
+            <button id="locateBtn" class="btn-outline">Use my location</button>
+          </div>
+        </div>
+
+        <div id="adminArea" style="display:none;">
+          <div style="margin-bottom:10px">
+            <div class="admin-banner">Admin area ✔</div>
+          </div>
+
+          <div style="margin-bottom:12px">
+            <button id="addHouseBtn" class="btn-primary">Register new boarding house</button>
+            <button id="manageAdsBtn" class="btn-outline">Manage advertising / Remove</button>
+          </div>
+
+          <div style="font-size:0.9rem;color:var(--muted)">
+            Advertising fee: <strong>monthly</strong>. If the owner doesn't pay monthly advertising, admin may remove the listing.
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div style="font-size:0.9rem;color:var(--muted); margin-bottom:8px">Quick filter</div>
+          <select id="filterSelect" style="width:100%; padding:8px; border-radius:8px; border:1px solid #e6e7eb">
+            <option value="all">All</option>
+            <option value="available">Has bedspace</option>
+            <option value="full">Full</option>
+          </select>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Reservation Modal -->
+  <div id="overlay" class="overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <header>
+        <h2 id="modalTitle">Reserve boarding</h2>
+        <button id="closeModal" class="btn-outline">Close</button>
+      </header>
+
+      <div id="modalContent">
+        <div id="houseSummary" style="display:flex; gap:12px; align-items:center; margin-bottom:12px">
+          <div style="width:96px; height:74px; overflow:hidden; border-radius:8px; background:#f1f5f9">
+            <img id="modalThumb" src="" style="width:100%; height:100%; object-fit:cover" />
+          </div>
+          <div>
+            <div id="modalHouseName" style="font-weight:700"></div>
+            <div id="modalHouseSub" class="small muted"></div>
+          </div>
+        </div>
+
+        <label>Full name</label>
+        <input type="text" id="resName" placeholder="Your name" />
+
+        <div class="form-row">
+          <div>
+            <label>Phone (for mobile money)</label>
+            <input type="text" id="resPhone" placeholder="e.g. 097XXXXXXX" />
+          </div>
+          <div>
+            <label>Months to reserve</label>
+            <input type="number" id="resMonths" min="1" value="1" />
+          </div>
+        </div>
+
+        <label>Payment method</label>
+        <select id="resMethod">
+          <option value="airtel">Airtel Money</option>
+          <option value="mtn">MTN MoMo</option>
+          <option value="zamtel">Zamtel KwachaPay</option>
+        </select>
+
+        <div style="margin-top:10px; display:flex; gap:8px; align-items:center">
+          <button id="confirmReserveBtn" class="btn-primary">Confirm reservation</button>
+          <button id="cancelReserveBtn" class="btn-outline">Cancel</button>
+        </div>
+
+        <div id="reserveResult" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Add House Modal -->
+  <div id="overlayAdmin" class="overlay">
+    <div class="modal">
+      <header>
+        <h2>Register Boarding House (admin)</h2>
+        <button id="closeAdminModal" class="btn-outline">Close</button>
+      </header>
+
+      <div>
+        <label>House name (e.g. Makoshal 1)</label>
+        <input id="adminHouseName" type="text" placeholder="Makoshal 1" />
+
+        <div class="form-row">
+          <div>
+            <label>Beds available</label>
+            <input id="adminBeds" type="number" min="0" value="10" />
+          </div>
+          <div>
+            <label>Price per month (ZMW)</label>
+            <input id="adminPrice" type="number" min="0" value="800" />
+          </div>
+        </div>
+
+        <label>Short description (condition, services)</label>
+        <textarea id="adminDesc" rows="3" placeholder="e.g. Clean rooms, water, electricity, study area"></textarea>
+
+        <label>Photo (will preview locally)</label>
+        <input id="adminPhoto" type="file" accept="image/*" />
+
+        <div style="margin-top:10px">
+          <label>Pin location on the map after saving</label><br>
+          <small class="small muted">After clicking Save, click the map to set the house pin (admin-only)</small>
+        </div>
+
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button id="saveHouseBtn" class="btn-primary">Save & pin</button>
+          <button id="cancelSaveHouse" class="btn-outline">Cancel</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal templates & scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    /* -------------------------
+       Simple front-end app
+       - Data is stored in localStorage (listings & reservations)
+       - Admin actions are front-end only and protected by a simple password prompt (NOT secure)
+       - Map uses Leaflet + OpenStreetMap tiles
+       ------------------------- */
+
+    // ADMIN PASSWORD (front-end demo only)
+    const ADMIN_PASSWORD = '@1234567890'; // change as needed; in production use real auth
+
+    // Marketing Airtel account for 10% fee
+    const MARKETING_ACCOUNT = '0777217146';
+
+    // Utilities
+    function $(id){ return document.getElementById(id) }
+    function fmtZMW(n){ return 'ZMW ' + Number(n).toLocaleString('en-ZM'); }
+
+    // App State
+    let state = {
+      admin: false,
+      userLocation: null, // {lat, lng}
+      selectedHouseId: null,
+      houses: [], // array of {id, name, beds, price, desc, photoDataUrl, lat, lng, adPaidUntil (ISO date)}
+      reservations: [] // array of reservation records
+    };
+
+    // Local storage keys
+    const LS_HOUSES = 'mk_houses_v1';
+    const LS_RESERVES = 'mk_reservations_v1';
+    const LS_ADMIN = 'mk_admin_v1';
+
+    // Load/store
+    function loadState(){
+      try {
+        const rawH = localStorage.getItem(LS_HOUSES);
+        state.houses = rawH ? JSON.parse(rawH) : getDefaultHouses();
+        const rawR = localStorage.getItem(LS_RESERVES);
+        state.reservations = rawR ? JSON.parse(rawR) : [];
+        state.admin = localStorage.getItem(LS_ADMIN) === 'true';
+      } catch(e){ console.error('load error', e); state.houses = getDefaultHouses(); state.reservations=[]; state.admin=false }
+    }
+    function saveHouses(){ localStorage.setItem(LS_HOUSES, JSON.stringify(state.houses)); }
+    function saveRes(){ localStorage.setItem(LS_RESERVES, JSON.stringify(state.reservations)); }
+    function saveAdmin(){ localStorage.setItem(LS_ADMIN, state.admin ? 'true' : 'false'); }
+
+    // Default sample houses (so user sees content immediately)
+    function getDefaultHouses(){
+      return [
+        {
+          id: 'house-m1',
+          name: 'Makoshal 1',
+          beds: 8,
+          price: 650,
+          desc: 'Clean single rooms, shared kitchen, 24/7 water, study area.',
+          photoDataUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=1000&auto=format&fit=crop&ixlib=rb-4.0.3&s=0f9fb8a6a5a8b1b6e6f5c3b1b3e8d3f9',
+          lat: null,
+          lng: null,
+          adPaidUntil: null
+        },
+        {
+          id: 'house-m2',
+          name: 'Makoshal 2',
+          beds: 4,
+          price: 800,
+          desc: 'Spacious rooms, private bathrooms, secure compound.',
+          photoDataUrl: 'https://images.unsplash.com/photo-1542317854-3e4e6e90d8f4?q=80&w=1000&auto=format&fit=crop&ixlib=rb-4.0.3&s=6a0b7d2b1a5a7a2b3c4d5e6f7a8b9c0d',
+          lat: null,
+          lng: null,
+          adPaidUntil: null
+        },
+        {
+          id: 'house-m3',
+          name: 'Makoshal 3',
+          beds: 2,
+          price: 950,
+          desc: 'Premium rooms, fast Wi-Fi, private kitchen option.',
+          photoDataUrl: 'https://images.unsplash.com/photo-1505691723518-36a54b1f9b0b?q=80&w=1000&auto=format&fit=crop&ixlib=rb-4.0.3&s=c6b9b8a06b2b3d8f2e3a8d7c6b5e4f3a',
+          lat: null,
+          lng: null,
+          adPaidUntil: null
+        }
+      ];
+    }
+
+    // Render listings
+    function renderListings(){
+      const container = $('listings');
+      container.innerHTML = '';
+      const filter = $('filterSelect').value;
+      const items = state.houses.filter(h => {
+        if(filter === 'available') return h.beds > 0;
+        if(filter === 'full') return h.beds === 0;
+        return true;
+      });
+      if(items.length === 0){
+        container.innerHTML = '<div class="card"><div class="meta"><h3>No listings</h3><p class="muted">No boarding houses found for the selected filter.</p></div></div>';
+        return;
+      }
+      items.forEach(h => {
+        const card = document.createElement('div'); card.className='card';
+        const thumb = document.createElement('div'); thumb.className='thumb';
+        const img = document.createElement('img'); img.src = h.photoDataUrl || '';
+        thumb.appendChild(img);
+
+        const meta = document.createElement('div'); meta.className='meta';
+        const title = document.createElement('h3'); title.textContent = h.name;
+        const sub = document.createElement('p'); sub.textContent = h.desc;
+        const infoRow = document.createElement('div'); infoRow.className='info-row';
+        const bedsBadge = document.createElement('span'); bedsBadge.className='badge'; bedsBadge.textContent = h.beds + ' bed(s) left';
+        const price = document.createElement('div'); price.textContent = fmtZMW(h.price) + ' / month';
+        infoRow.appendChild(bedsBadge); infoRow.appendChild(price);
+
+        // Advertising status
+        const adInfo = document.createElement('div'); adInfo.style.marginTop='8px';
+        const now = new Date();
+        if(h.adPaidUntil && new Date(h.adPaidUntil) > now){
+          const until = new Date(h.adPaidUntil).toLocaleDateString();
+          adInfo.innerHTML = '<span class="small muted">Ad active until: <strong>' + until + '</strong></span>';
+        } else {
+          adInfo.innerHTML = '<span class="small muted">Ad not paid / expired</span>';
+        }
+
+        meta.appendChild(title); meta.appendChild(sub); meta.appendChild(infoRow); meta.appendChild(adInfo);
+
+        const actions = document.createElement('div'); actions.className='actions';
+        const resBtn = document.createElement('button'); resBtn.className='btn-primary'; resBtn.textContent='Reserve';
+        resBtn.onclick = () => openReserveModal(h.id);
+        const viewBtn = document.createElement('button'); viewBtn.className='btn-outline'; viewBtn.textContent='View on map';
+        viewBtn.onclick = () => {
+          if(h.lat && h.lng){ map.setView([h.lat, h.lng], 17); highlightHouseOnMap(h.id); }
+          else alert('Location not pinned yet.');
+        };
+
+        if(state.admin){
+          const editBtn = document.createElement('button'); editBtn.className='btn-outline'; editBtn.textContent='Edit';
+          editBtn.onclick = () => editHouse(h.id);
+          const removeBtn = document.createElement('button'); removeBtn.className='btn-danger'; removeBtn.textContent='Remove';
+          removeBtn.onclick = () => { if(confirm('Remove listing?')) { removeHouse(h.id); } };
+          actions.appendChild(editBtn); actions.appendChild(removeBtn);
+        }
+
+        actions.appendChild(resBtn); actions.appendChild(viewBtn);
+
+        card.appendChild(thumb); card.appendChild(meta); card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    // Map initialization
+    let map, markers = {};
+    function initMap(){
+      map = L.map('map', { center:[-15.4167, 28.2833], zoom:14 }); // default coordinates near Lusaka area
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+      }).addTo(map);
+
+      map.on('click', (e) => {
+        if(state.admin && pendingPinFor){
+          // set lat/lng for house
+          const house = state.houses.find(h=>h.id===pendingPinFor);
+          if(!house) return;
+          house.lat = e.latlng.lat; house.lng = e.latlng.lng;
+          saveHouses(); pendingPinFor = null; renderMarkers();
+          alert('Pinned location saved for ' + house.name);
+        }
+      });
+
+      renderMarkers();
+    }
+
+    // marker rendering
+    function renderMarkers(){
+      // remove old markers
+      for(const id in markers){ try{ map.removeLayer(markers[id]); }catch(e){} }
+      markers = {};
+      state.houses.forEach(h => {
+        if(h.lat && h.lng){
+          const m = L.marker([h.lat, h.lng]).addTo(map);
+          m.bindPopup(`<strong>${h.name}</strong><br>${h.desc}<br><em>${fmtZMW(h.price)}/month</em><br><button onclick="window.__highlightFromPopup('${h.id}')">View & Reserve</button>`);
+          markers[h.id] = m;
+        }
+      });
+    }
+    // helper for popup button click to call highlight
+    window.__highlightFromPopup = (id) => { highlightHouseOnMap(id); openReserveModal(id); }
+
+    // highlight a house on the map and show distance from user
+    function highlightHouseOnMap(id){
+      const h = state.houses.find(x=>x.id===id);
+      if(!h) return;
+      if(h.lat && h.lng){
+        map.setView([h.lat, h.lng], 17);
+        // animated pointer (we'll use a custom icon)
+        const pointerIcon = L.divIcon({ className:'house-pointer', html:'📍', iconSize:[28,28] });
+        if(window.currentPointer) map.removeLayer(window.currentPointer);
+        window.currentPointer = L.marker([h.lat, h.lng], { icon:pointerIcon }).addTo(map);
+        // update selected house
+        state.selectedHouseId = id;
+        updateDistanceLabel();
+      } else {
+        alert('House location not pinned yet.');
+      }
+    }
+
+    // Distance calculation (haversine)
+    function haversine(lat1, lon1, lat2, lon2){
+      function rad(x){ return x * Math.PI / 180; }
+      const R = 6371; // km
+      const dLat = rad(lat2-lat1); const dLon = rad(lon2-lon1);
+      const a = Math.sin(dLat/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2)) * Math.sin(dLon/2)**2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return R * c; // km
+    }
+    function updateDistanceLabel(){
+      const lbl = $('distanceLabel');
+      if(!state.selectedHouseId){ lbl.textContent = '—'; return; }
+      const h = state.houses.find(x=>x.id===state.selectedHouseId);
+      if(!h || !h.lat || !h.lng){ lbl.textContent = 'Location not pinned'; return; }
+      if(!state.userLocation){ lbl.textContent = 'Allow location (Use my location)'; return; }
+      const dKm = haversine(state.userLocation.lat, state.userLocation.lng, h.lat, h.lng);
+      const meters = Math.round(dKm*1000);
+      lbl.textContent = (dKm < 1) ? (meters + ' m') : (dKm.toFixed(2) + ' km');
+      // show "Get directions" link dynamically
+      lbl.innerHTML += `<div style="margin-top:6px"><a target="_blank" href="https://www.google.com/maps/dir/?api=1&origin=${state.userLocation.lat},${state.userLocation.lng}&destination=${h.lat},${h.lng}" class="small muted">Get directions →</a></div>`;
+    }
+
+    // Get user location
+    $('locateBtn').addEventListener('click', () => {
+      if(!navigator.geolocation){ alert('Geolocation not supported'); return; }
+      navigator.geolocation.getCurrentPosition(pos => {
+        state.userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        // add or move a "you are here" marker
+        if(window.youMarker) map.removeLayer(window.youMarker);
+        window.youMarker = L.circleMarker([state.userLocation.lat, state.userLocation.lng], { radius:8 }).addTo(map).bindPopup('You are here');
+        map.setView([state.userLocation.lat, state.userLocation.lng], 14);
+        updateDistanceLabel();
+      }, err => {
+        alert('Location error: ' + err.message);
+      }, { enableHighAccuracy: true });
+    });
+
+    // Reservation modal flow
+    let selectedHouseForReserve = null;
+    function openReserveModal(houseId){
+      selectedHouseForReserve = state.houses.find(h=>h.id===houseId);
+      if(!selectedHouseForReserve){ alert('House not found'); return; }
+      $('modalHouseName').textContent = selectedHouseForReserve.name;
+      $('modalHouseSub').textContent = selectedHouseForReserve.desc;
+      $('modalThumb').src = selectedHouseForReserve.photoDataUrl || '';
+      $('resName').value = '';
+      $('resPhone').value = '';
+      $('resMonths').value = 1;
+      $('resMethod').value = 'airtel';
+      $('reserveResult').innerHTML = '';
+      $('overlay').style.display = 'flex';
+      $('modalTitle').textContent = 'Reserve ' + selectedHouseForReserve.name;
+      state.selectedHouseId = houseId;
+      updateDistanceLabel();
+    }
+    $('closeModal').addEventListener('click', () => $('overlay').style.display='none');
+    $('cancelReserveBtn').addEventListener('click', ()=> $('overlay').style.display='none');
+
+    // On confirm reserve
+    $('confirmReserveBtn').addEventListener('click', () => {
+      const fullName = $('resName').value.trim();
+      const phone = $('resPhone').value.trim();
+      const months = Math.max(1, parseInt($('resMonths').value||1));
+      const method = $('resMethod').value;
+      if(!fullName || !phone){ alert('Please provide name and phone'); return; }
+      if(!selectedHouseForReserve){ alert('No house selected'); return; }
+      if(selectedHouseForReserve.beds <= 0){ alert('Sorry, no beds left in this house'); return; }
+
+      // compute totals
+      const unit = selectedHouseForReserve.price;
+      const total = unit * months;
+      const marketingFee = Math.round(total * 0.10); // 10%
+      const ownerAmount = total - marketingFee;
+
+      // Save reservation (front-end simulation)
+      const res = {
+        id: 'res_' + Date.now(),
+        houseId: selectedHouseForReserve.id,
+        name: fullName,
+        phone, months, method,
+        total, marketingFee, ownerAmount,
+        createdAt: (new Date()).toISOString()
+      };
+      state.reservations.push(res);
+      saveRes();
+
+      // decrease bed count (reserve 1 bed)
+      selectedHouseForReserve.beds = Math.max(0, selectedHouseForReserve.beds - 1);
+      saveHouses();
+      renderListings(); renderMarkers();
+
+      // Show simulated payment instructions and split
+      const result = document.createElement('div');
+      result.innerHTML = `
+        <div style="padding:10px;border-radius:8px;background:#f8fafc">
+          <div><strong>Reservation confirmed (local demo):</strong></div>
+          <div class="small muted">Reservation ID: ${res.id}</div>
+          <div style="margin-top:8px">
+            <strong>Total:</strong> ${fmtZMW(total)}<br>
+            <strong>To send to landlord:</strong> ${fmtZMW(ownerAmount)} (90%)<br>
+            <strong>Marketing fee (10%)</strong> ${fmtZMW(marketingFee)} → send to Airtel: <strong>${MARKETING_ACCOUNT}</strong>
+          </div>
+
+          <div style="margin-top:10px">
+            <div class="small muted">Selected method: <strong>${method.toUpperCase()}</strong></div>
+            <div class="small muted">Follow your mobile money app / agent to complete the payment and then send proof to admin.</div>
+          </div>
+
+          <div style="margin-top:10px">
+            <button id="doneOk" class="btn-primary">Done</button>
+            <button id="viewReceipt" class="btn-outline">View reservation details</button>
+          </div>
+        </div>
+      `;
+      $('reserveResult').innerHTML = ''; $('reserveResult').appendChild(result);
+      $('overlay').style.display = 'flex';
+
+      $('doneOk').onclick = () => { $('overlay').style.display='none'; };
+      $('viewReceipt').onclick = () => {
+        alert('Reservation details:\n\nID: ' + res.id + '\nHouse: ' + selectedHouseForReserve.name + '\nTotal: ' + fmtZMW(res.total) + '\nMarketing fee (10%): ' + fmtZMW(res.marketingFee));
+      };
+    });
+
+    // ADMIN: simple login/logout
+    $('adminLoginBtn').addEventListener('click', ()=> {
+      const pwd = prompt('Enter admin password (demo):');
+      if(pwd === ADMIN_PASSWORD){
+        state.admin = true; saveAdmin(); applyAdminUI();
+        alert('Admin signed in (demo). In production implement secure auth on the server.');
+      } else { alert('Wrong password'); }
+    });
+
+    function applyAdminUI(){
+      $('adminStatus').textContent = state.admin ? 'Admin signed in' : 'Not signed in';
+      $('adminLoginBtn').style.display = state.admin ? 'none' : 'inline-block';
+      $('adminLogoutBtn').style.display = state.admin ? 'inline-block' : 'none';
+      $('adminArea').style.display = state.admin ? 'block' : 'none';
+      renderListings();
+    }
+
+    // Admin Panel open (adminLogoutBtn reused)
+    $('adminLogoutBtn').addEventListener('click', ()=> {
+      if(!state.admin){ alert('Not admin'); return; }
+      if(confirm('Sign out admin?')){ state.admin=false; saveAdmin(); applyAdminUI(); }
+    });
+
+    // Admin add house modal
+    let pendingPinFor = null;
+    $('addHouseBtn').addEventListener('click', ()=> {
+      if(!state.admin){ alert('Admin only'); return; }
+      $('overlayAdmin').style.display = 'flex';
+    });
+    $('closeAdminModal').addEventListener('click', ()=> $('overlayAdmin').style.display='none');
+    $('cancelSaveHouse').addEventListener('click', ()=> $('overlayAdmin').style.display='none');
+
+    // Photo preview and save
+    $('adminPhoto').addEventListener('change', function(e){
+      const f = this.files[0]; if(!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => { this._preview = ev.target.result; };
+      reader.readAsDataURL(f);
+    });
+
+    $('saveHouseBtn').addEventListener('click', ()=> {
+      const name = $('adminHouseName').value.trim(); if(!name){ alert('Enter house name'); return; }
+      const beds = Math.max(0, parseInt($('adminBeds').value||0));
+      const price = Math.max(0, parseFloat($('adminPrice').value||0));
+      const desc = $('adminDesc').value.trim();
+      let photo = $('adminPhoto')._preview || 'https://via.placeholder.com/400x300?text=House+photo';
+      const id = 'house-' + Date.now();
+      const newH = { id, name, beds, price, desc, photoDataUrl: photo, lat:null, lng:null, adPaidUntil: null };
+      state.houses.push(newH); saveHouses(); renderListings();
+      $('overlayAdmin').style.display='none';
+      pendingPinFor = id;
+      alert('House saved. Now click the map to pin the location for this house (admin mode).');
+    });
+
+    // Remove house
+    function removeHouse(id){
+      state.houses = state.houses.filter(h=>h.id!==id); saveHouses(); renderListings(); renderMarkers();
+    }
+
+    // Edit house (simple inline edit via prompt)
+    function editHouse(id){
+      const h = state.houses.find(x=>x.id===id); if(!h) return;
+      const newName = prompt('House name:', h.name); if(newName===null) return;
+      h.name = newName;
+      const newBeds = prompt('Beds available:', h.beds); if(newBeds!==null) h.beds = Math.max(0, parseInt(newBeds)||0);
+      const newPrice = prompt('Price per month (ZMW):', h.price); if(newPrice!==null) h.price = Math.max(0, parseFloat(newPrice)||0);
+      saveHouses(); renderListings(); renderMarkers();
+      alert('Saved edits (demo). In production, validate & persist on the server.');
+    }
+
+    // Manage advertising: mark paid or remove expired
+    $('manageAdsBtn').addEventListener('click', ()=> {
+      if(!state.admin) return;
+      let list = state.houses.map(h => {
+        const paidUntil = h.adPaidUntil ? new Date(h.adPaidUntil).toLocaleDateString() : 'Not paid';
+        return `${h.name} → Ads: ${paidUntil}`;
+      }).join('\n');
+      const idx = prompt('Current houses and ad status:\n\n' + list + '\n\nEnter house name to mark advertising paid for 1 month (or leave empty):');
+      if(!idx) return;
+      const house = state.houses.find(x => x.name.toLowerCase() === idx.toLowerCase());
+      if(!house) { alert('House not found'); return; }
+      const now = new Date();
+      let until = new Date();
+      until.setMonth(until.getMonth() + 1);
+      house.adPaidUntil = until.toISOString();
+      saveHouses(); renderListings();
+      alert('Advertising marked paid until ' + until.toLocaleDateString() + '. Remember to collect monthly payments externally.');
+    });
+
+    // Filter change
+    $('filterSelect').addEventListener('change', renderListings);
+
+    // Initialization
+    function init(){
+      loadState();
+      initMap();
+      renderListings();
+      applyAdminUI();
+    }
+    init();
+
+    // expose some functions for popups
+    window.highlightHouseOnMap = highlightHouseOnMap;
+
+    // Notes to developer / next steps (console)
+    console.log('Makoshal boarding demo loaded. Developer notes:\n- This is a frontend-only prototype.\n- To accept real payments, implement server endpoints and integrate mobile-money APIs.\n- Protect admin actions with proper authentication (JWT/session) and store images on a server or cloud storage.\n- Use server-side scheduling to auto-remove unpaid ads after expiry.');
+
+  </script>
+</body>
+</html>

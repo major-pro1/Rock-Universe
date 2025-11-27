@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Rock Universe — Dashboard</title>
+  <style>
+    /* Reuse core theme from index.html for consistent look */
+    :root{--primary:#1877f2;--muted:#666;--bg:#e9ebee}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#222}
+    .header{display:flex;align-items:center;justify-content:space-between;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+    .logo{font-weight:700;color:var(--primary);font-size:22px}
+    .header-right{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--primary);color:white;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+    .btn-secondary{background:#f3f4f6;color:#333;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+
+    /* Dashboard layout */
+    .hero{height:240px;background-size:cover;background-position:center;display:flex;align-items:center;padding:24px}
+    .container{max-width:1100px;margin:-60px auto 24px;padding:12px}
+    .card{background:white;padding:16px;border-radius:12px;margin-bottom:12px;border:1px solid rgba(0,0,0,0.06)}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .avatar{width:84px;height:84px;border-radius:50%;background:#f2f3f5;display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--primary)}
+    h1{margin:0 0 6px}
+    .meta{color:#666}
+    .stats{display:flex;gap:12px;margin-top:12px}
+    .stat{flex:1;background:#f9fbff;padding:12px;border-radius:8px;text-align:center}
+    .stat h3{margin:0;font-size:20px}
+    .stat p{margin:6px 0 0;color:#666}
+  </style>
+</head>
+<body>
+  <div class="header card">
+    <div class="logo">Rock Universe</div>
+    <div class="header-right">
+      <button id="homeBtn" class="btn">🏠 Home</button>
+    </div>
+  </div>
+
+  <div id="hero" class="hero">
+    <div class="container" style="margin:0">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div id="avatar" class="avatar">U</div>
+        <div>
+          <h1 id="fullname">User</h1>
+          <div id="userMeta" class="meta">Profile analysis & overview</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Overview</h2>
+      <div id="overviewText" class="meta">Loading...</div>
+      <div class="stats">
+        <div class="stat"><h3 id="postsCount">0</h3><p>Posts</p></div>
+        <div class="stat"><h3 id="friendsCount">0</h3><p>Friends</p></div>
+        <div class="stat"><h3 id="classesCount">0</h3><p>Classes</p></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <div class="card">
+          <h3>Activity Feed (sample)</h3>
+          <div id="activity">No activity yet.</div>
+        </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <h3>Technology Insights</h3>
+          <div id="insights">No insights available.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

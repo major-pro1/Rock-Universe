@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Rock Universe</title>
+<style>
+/* ---------- BASIC ---------- */
+:root{--primary:#1877f2;--muted:#666;--bg:#e9ebee}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#222}
+.app{max-width:1100px;margin:18px auto;padding:12px}
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;background:white;padding:12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.logo{font-weight:700;color:var(--primary);font-size:22px}
+.header-right{display:flex;gap:10px;align-items:center}
+.icon-btn{background:#f2f3f5;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+.search-input{padding:8px;border-radius:8px;border:1px solid #ddd;min-width:220px}
+
+/* layout */
+.main{display:flex;gap:12px;margin-top:12px}
+/* left column */
+.left{width:24%}
+.card{background:white;padding:12px;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.06);margin-bottom:12px}
+.profile-mini{display:flex;align-items:center;gap:10px}
+.avatar{width:64px;height:64px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:28px}
+.username{font-weight:700}
+
+/* center timeline */
+.center{width:52%}
+.cover{height:120px;border-radius:8px;background:linear-gradient(135deg,var(--primary),#53a7ff);margin-bottom:-40px}
+.profile-info{background:white;padding:8px;border-radius:8px;text-align:center;margin-bottom:12px}
+.profile-info .avatar{width:96px;height:96px;margin:-60px auto 6px;font-size:34px}
+.tab-bar{display:flex;gap:8px;margin-bottom:12px}
+.tab{padding:8px 12px;border-radius:8px;background:#f3f4f6;cursor:pointer}
+.tab.active{background:var(--primary);color:white}
+
+/* create post */
+.create-post{background:white;padding:12px;border-radius:8px;margin-bottom:12px}
+.create-post textarea{width:100%;min-height:60px;padding:8px;border-radius:6px;border:1px solid #ddd;resize:none}
+.create-post .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+.create-post .small{font-size:13px;color:var(--muted)}
+
+/* posts */
+.post{background:white;padding:12px;border-radius:8px;margin-bottom:12px}
+.post .post-header{display:flex;align-items:center;gap:10px}
+.post .post-img{max-width:100%;margin-top:10px;border-radius:8px}
+.post .post-actions{display:flex;gap:12px;margin-top:8px;color:var(--muted);font-size:14px}
+.count{font-weight:700;margin-left:6px}
+
+/* right column */
+.right{width:24%}
+.friend-list li{list-style:none;margin:6px 0;display:flex;justify-content:space-between;align-items:center}
+
+/* shortcuts icons */
+.icon-grid{display:flex;gap:8px;flex-wrap:wrap}
+.icon-btn{background:transparent;border:1px solid #eee;padding:8px;border-radius:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:72px}
+.icon-btn div{margin-top:6px;font-size:12px}
+
+/* forms */
+input[type="text"],input[type="password"],input[type="date"],input[type="number"],select{width:100%;padding:8px;border-radius:6px;border:1px solid #ddd}
+
+/* small */
+.small-muted{font-size:12px;color:var(--muted)}
+.btn{background:var(--primary);color:white;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+.btn-secondary{background:#f3f4f6;color:#333;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+.link{color:var(--primary);cursor:pointer}
+.hidden{display:none}
+
+/* responsive */
+@media (max-width:900px){.main{flex-direction:column}.left,.center,.right{width:100%}}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header card">
+    <div class="logo">Rock Universe</div>
+    <div style="display:flex;gap:10px;align-items:center" class="header-right">
+      <input id="globalSearch" placeholder="Search people or posts..." class="search-input" />
+      <button class="icon-btn" onclick="openNotifications()">🔔 <span id="notifCount" style="font-weight:700;margin-left:6px"></span></button>
+      <button class="icon-btn" onclick="openDashboard()">📊 Dashboard</button>
+      <button class="icon-btn" onclick="goToProfile()">👤 Profile</button>
+      <button id="loginBtn" class="btn">Login / Sign up</button>
+    </div>
+  </div>
+
+  <div id="appArea" class="main hidden">
+
+    <!-- LEFT SIDUNAV -->
+    <aside class="left">
+      <div class="card profile-card" id="leftProfile">
+        <!-- filled dynamically -->
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Friends</strong>
+          <button class="btn-secondary" onclick="openFriends()">All</button>
+        </div>
+        <ul id="friendList" class="friend-list" style="margin-top:8px;padding-left:0"></ul>
+      </div>
+
+      <div class="card">
+        <strong>Groups</strong>
+        <div id="groupList" style="margin-top:8px"></div>
+        <button style="margin-top:8px" class="btn" onclick="showCreateGroup()">Create Group</button>
+      </div>
+
+      <div class="card">
+        <strong>Shortcuts</strong>
+        <div style="margin-top:8px" class="icon-grid">
+          <button class="icon-btn" id="icon-findhouse">🏠<div style="font-size:12px">FindHouse</div></button>
+          <button class="icon-btn" id="icon-library">📚<div style="font-size:12px">Library</div></button>
+          <button class="icon-btn" id="icon-virtualclass">🎓<div style="font-size:12px">Visual</div></button>
+          <button class="icon-btn" id="icon-dating">💕<div style="font-size:12px">Dating</div></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="card">
+        <div class="cover"></div>
+        <div class="profile-info" id="centerProfileInfo"></div>
+      </div>
+
+      <div class="tab-bar card" id="mainTabs">
+        <div class="tab active" data-tab="feed" onclick="switchTab('feed')">Feed</div>
+        <div class="tab" data-tab="messages" onclick="switchTab('messages')">Messages</div>
+        <div class="tab" data-tab="market" onclick="switchTab('market')">Marketplace</div>
+        <div class="tab" data-tab="events" onclick="switchTab('events')">Events</div>
+        <div class="tab" data-tab="groups" onclick="switchTab('groups')">Groups</div>
+        <div class="tab" data-tab="profile" onclick="switchTab('profile')">My Profile</div>
+      </div>
+
+      <!-- CREATE POST -->
+      <div id="feedArea">
+        <div class="create-post card">
+          <textarea id="postText" placeholder="What's on your mind?" maxlength="1000"></textarea>
+          <div class="row">
+            <input type="file" id="postImage" accept="image/*" />
+            <span class="small-muted" id="charCount">0 / 1000</span>
+            <button class="btn" onclick="createPost()">Post</button>
+            <button class="btn-secondary" onclick="createStory()">Story</button>
+            <button class="btn-secondary" onclick="openCreateEvent()">Event</button>
+          </div>
+        </div>
+
+        <div id="postsArea"></div>
+      </div>
+
+      <!-- MESSAGES -->
+      <div id="messagesArea" class="hidden card">
+        <h3>Messages</h3>
+        <div style="display:flex;gap:12px">
+          <div style="width:35%">
+            <input id="msgSearch" placeholder="Search friends..." class="search-input" />
+            <ul id="msgFriendList" style="padding-left:0;margin-top:8px"></ul>
+          </div>
+          <div style="width:65%;background:#fff;padding:8px;border-radius:8px">
+            <div id="chatWith" style="font-weight:700;margin-bottom:6px">Select a friend</div>
+            <div id="chatArea" style="height:300px;overflow:auto;border:1px solid #eee;padding:8px;border-radius:6px"></div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <input id="chatInput" placeholder="Write a message..." style="flex:1;padding:8px;border-radius:6px;border:1px solid #ddd"/>
+              <button class="btn" onclick="sendMessage()">Send</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MARKETPLACE -->
+      <div id="marketArea" class="hidden">
+        <div class="card">
+          <h3>Marketplace</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="itemTitle" placeholder="Title" />
+            <input id="itemPrice" placeholder="Price" type="number" />
+            <input id="itemImage" type="file" accept="image/*"/>
+            <button class="btn" onclick="createListing()">List Item</button>
+          </div>
+        </div>
+        <div id="marketList"></div>
+      </div>
+
+      <!-- EVENTS -->
+      <div id="eventsArea" class="hidden">
+        <div class="card">
+          <h3>Events</h3>
+          <button class="btn" onclick="openCreateEvent()">Create Event</button>
+        </div>
+        <div id="eventList"></div>
+      </div>
+
+      <!-- GROUPS -->
+      <div id="groupsArea" class="hidden">
+        <div class="card">
+          <h3>Groups</h3>
+          <button class="btn" onclick="showCreateGroup()">Create Group</button>
+        </div>
+        <div id="groupsSpace"></div>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="myProfileArea" class="hidden card">
+        <h3>My Profile</h3>
+        <div style="display:flex;gap:12px">
+          <div style="width:40%">
+            <div id="editAvatarWrap"></div>
+            <input id="editFullName" placeholder="Full name" />
+            <input id="editStudentNumber" placeholder="Student number" />
+            <input id="editProgramYear" placeholder="Program year" />
+            <input id="editPhone" placeholder="Phone number" />
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" id="edit-cover-btn">Edit cover photo</button>
+              <button class="btn-secondary" id="edit-photo-btn">Edit profile photo</button>
+            </div>
+            <select id="editMarital">
+              <option>Single</option><option>In a Relationship</option><option>Married</option>
+            </select>
+            <button class="btn" onclick="saveProfileEdits()">Save</button>
+            <button class="btn-secondary" onclick="openSettings()">Settings</button>
+          </div>
+          <div style="width:60%">
+            <h4>Activity</h4>
+            <div id="myActivity"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- RIGHT -->
+    <aside class="right">
+      <div class="card">
+        <strong>Notifications</strong>
+        <div id="notifList" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <strong>Quick Actions</strong>
+        <div style="margin-top:8px">
+          <button class="btn" onclick="openCreateGroup()">Create Group</button>
+          <button class="btn-secondary" onclick="openCreateEvent()">Create Event</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong>Marketplace Picks</strong>
+        <div id="rightMarket"></div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- LOGIN / SIGNUP MODAL -->
+  <div id="authModal" class="card hidden" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:420px;z-index:999">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong>Login / Create Account</strong>
+      <button onclick="closeAuth()">✖</button>
+    </div>
+
+    <div id="loginForm">
+      <input id="loginStudent" placeholder="Student number" />
+      <input id="loginPassword" placeholder="Password" type="password" />
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" onclick="handleLogin()">Login</button>
+        <button class="btn-secondary" onclick="showSignup()">Sign up</button>
+      </div>
+      <div style="margin-top:8px" class="small-muted">Or pick an existing demo user:</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button onclick="useDemo('Alice')">Use Alice</button>
+        <button onclick="useDemo('Bob')">Use Bob</button>
+      </div>
+    </div>
+
+    <div id="signupForm" class="hidden">
+      <input id="suFullName" placeholder="Full names" />
+      <input id="suEmail" placeholder="Email address" />
+      <input id="suStudentNumber" placeholder="Student number" />
+      <input id="suProgramYear" placeholder="Program / Year" />
+      <div style="display:flex;gap:8px">
+        <input id="suPhone" placeholder="Phone number" style="flex:1" />
+        <input id="suPassword" placeholder="Password" type="password" style="flex:1" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <input id="suVillage" placeholder="Village" style="flex:1" />
+        <input id="suResidence" placeholder="Residence" style="flex:1" />
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <div style="flex:1">
+          <label class="small-muted">Nationality</label>
+          <select id="suNationality" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ddd"></select>
+        </div>
+        <div style="flex:1">
+          <label class="small-muted">Province / State</label>
+          <select id="suProvince" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ddd"></select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn" onclick="handleSignup()">Create Account</button>
+        <button class="btn-secondary" onclick="showLogin()">Back to Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SMALL MODALS / POPUPS -->
+  <div id="smallModal" class="card hidden" style="position:fixed;left:50%;top:60%;transform:translate(-50%,-50%);width:520px;z-index:999"></div>
+
+</div>
+
+<script>
+/* -------------------------
+   Simple client-side "server"
+   using localStorage keys:
+   rockUsers, rockUser (current), rockPosts, rockFriends,
+   rockMessages, rockNotifications, rockGroups, rockEvents, rockMarketplace
+   ------------------------- */
+
+/* ---------- Utilities ---------- */
+const uid = ()=> 'id'+Math.random().toString(36).slice(2,10);
+const nowStr = ()=> new Date().toLocaleString();
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function load(k,def){const t=localStorage.getItem(k);return t?JSON.parse(t):def}
+
+/* ---------- Initial demo data ---------- */
+if(!localStorage.getItem('rockUsers')){
+  const demo = [
+    {id: 'u_alice', fullName:'Alice Mwaba', studentNumber:'A001', programYear:'CompSci 2', phone:'0971', password:'alice', avatar:null},
+    {id: 'u_bob', fullName:'Bob Tembo', studentNumber:'B002', programYear:'ICT 3', phone:'0972', password:'bob', avatar:null}
+  ];
+  save('rockUsers', demo);
+}
+if(!localStorage.getItem('rockPosts')) save('rockPosts', []);
+if(!localStorage.getItem('rockFriends')) save('rockFriends', []);
+if(!localStorage.getItem('rockMessages')) save('rockMessages', {});
+if(!localStorage.getItem('rockNotifications')) save('rockNotifications', []);
+if(!localStorage.getItem('rockGroups')) save('rockGroups', []);
+if(!localStorage.getItem('rockEvents')) save('rockEvents', []);
+if(!localStorage.getItem('rockMarketplace')) save('rockMarketplace', []);
+
+/* ---------- Auth handling ---------- */
+document.getElementById('loginBtn').addEventListener('click', openAuth);
+document.getElementById('globalSearch').addEventListener('input', e=> handleSearch(e.target.value));
+document.getElementById('postText').addEventListener('input', ()=> {
+  document.getElementById('charCount').textContent = `${document.getElementById('postText').value.length} / 1000`;
+});
+
+function openAuth(){ document.getElementById('authModal').classList.remove('hidden'); showLogin() }
+function closeAuth(){ document.getElementById('authModal').classList.add('hidden') }
+function showSignup(){ document.getElementById('loginForm').classList.add('hidden'); document.getElementById('signupForm').classList.remove('hidden') }
+function showLogin(){ document.getElementById('signupForm').classList.add('hidden'); document.getElementById('loginForm').classList.remove('hidden') }
+
+function useDemo(name){
+  const users = load('rockUsers',[]);
+  const u = users.find(x=> x.fullName.startsWith(name));
+  if(u){ localStorage.setItem('rockUser', JSON.stringify(u)); initApp(); closeAuth(); }
+}
+
+/* Signup */
+function handleSignup(){
+  const users = load('rockUsers',[]);
+  const fullName = document.getElementById('suFullName').value.trim();
+  const email = document.getElementById('suEmail') ? document.getElementById('suEmail').value.trim() : '';
+  const sn = document.getElementById('suStudentNumber').value.trim();
+  const program = document.getElementById('suProgramYear').value.trim();
+  const phone = document.getElementById('suPhone').value.trim();
+  const pwd = document.getElementById('suPassword').value;
+  const village = document.getElementById('suVillage') ? document.getElementById('suVillage').value.trim() : '';
+  const residence = document.getElementById('suResidence') ? document.getElementById('suResidence').value.trim() : '';
+  const nationality = document.getElementById('suNationality') ? document.getElementById('suNationality').value : '';
+  const province = document.getElementById('suProvince') ? document.getElementById('suProvince').value : '';
+  if(!fullName||!sn||!pwd||!email){ alert('Fill required fields (name, student number, email, password)'); return; }
+  if(users.some(u=> u.studentNumber===sn)){ alert('Student number already exists'); return; }
+  const newUser = {id: uid(), fullName, email, studentNumber:sn, programYear:program, phone, password:pwd, village, residence, nationality, province, avatar:null};
+  users.push(newUser);
+  save('rockUsers', users);
+  localStorage.setItem('rockUser', JSON.stringify(newUser));
+  initApp(); closeAuth();
+}
+
+/* Login */
+function handleLogin(){
+  const users = load('rockUsers',[]);
+  const sn = document.getElementById('loginStudent').value.trim();
+  const pwd = document.getElementById('loginPassword').value;
+  const u = users.find(x=> x.studentNumber===sn && x.password===pwd);
+  if(!u){ alert('Invalid login'); return; }
+  localStorage.setItem('rockUser', JSON.stringify(u));
+  initApp(); closeAuth();
+}
+
+/* Logout */
+function doLogout(){
+  localStorage.removeItem('rockUser');
+  document.getElementById('appArea').classList.add('hidden');
+  document.getElementById('loginBtn').classList.remove('hidden');
+  document.getElementById('authModal').classList.add('hidden');
+  alert('Logged out');
+}
+
+/* ---------- App init & render ---------- */
+function initApp(){
+  const me = load('rockUser', null);
+  if(!me) { document.getElementById('appArea').classList.add('hidden'); document.getElementById('loginBtn').classList.remove('hidden'); return; }
+  document.getElementById('appArea').classList.remove('hidden');
+  document.getElementById('loginBtn').classList.add('hidden');
+  renderLeftProfile();
+  renderCenterProfile();
+  renderFriends();
+  renderPosts();
+  renderNotifications();
+  renderGroups();
+  renderMessagesList();
+  renderMarketplace();
+  renderEvents();
+  updateNotifCount();
+}
+
+/* Render left profile mini */
+function renderLeftProfile(){
+  const me = load('rockUser');
+  const html = `
+    <div style="text-align:center">
+      <div class="avatar" id="leftAvatar">${avatarHTML(me)}</div>
+      <div style="margin-top:8px"><strong>${me.fullName}</strong></div>
+      <div class="small-muted">${me.programYear || ''}</div>
+      <div style="margin-top:8px;display:flex;gap:6px;justify-content:center">
+        <button class="btn" onclick="goToProfile()">View</button>
+        <button class="btn-secondary" onclick="doLogout()">Logout</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('leftProfile').innerHTML = html;
+  // allow avatar edit
+  document.getElementById('leftAvatar').addEventListener('click', ()=> editAvatar());
+}
+function avatarHTML(user){
+  if(!user) return '👤';
+  if(user.avatar) return `<img src="${user.avatar}" style="width:100%;height:100%;border-radius:50%"/>`
+  const initials = (user.fullName||'').split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  return `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${initials}</div>`;
+}
+
+/* Center profile top */
+function renderCenterProfile(){
+  const me = load('rockUser');
+  // set cover if available
+  const coverEl = document.querySelector('.cover');
+  if(coverEl){
+    if(me.cover) coverEl.style.backgroundImage = `url(${me.cover})`, coverEl.style.backgroundSize='cover';
+    else coverEl.style.backgroundImage = '';
+  }
+  document.getElementById('centerProfileInfo').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="avatar" style="width:96px;height:96px">${avatarHTML(me)}</div>
+      <div style="text-align:left">
+        <div style="font-weight:700">${me.fullName}</div>
+        <div class="small-muted">${me.studentNumber || ''} • ${me.programYear || ''}</div>
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <button class="btn" onclick="editProfile()">Edit Profile</button>
+          <button class="btn-secondary" onclick="openSettings()">Settings</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Friends ---------- */
+function getFriends(){ return load('rockFriends', []) } // list of {userId, friendId, status:'friends'|'requested'|'pending'}
+function sendFriendRequest(targetId){
+  const me = load('rockUser'); if(!me) return;
+  if(me.id === targetId){ alert("Can't friend yourself"); return; }
+  let friends = getFriends();
+  // check exists
+  if(friends.some(f=> (f.userId===me.id && f.friendId===targetId) || (f.userId===targetId && f.friendId===me.id))){
+    alert('Request already exists or you are friends');
+    return;
+  }
+  friends.push({userId: me.id, friendId: targetId, status:'requested', id: uid()}); // requested by me
+  friends.push({userId: targetId, friendId: me.id, status:'pending', id: uid()}); // pending for them
+  save('rockFriends', friends);
+  addNotification(targetId, `${me.fullName} sent you a friend request`, {type:'friend_request', from:me.id});
+  renderFriends();
+  alert('Friend request sent');
+}
+function acceptFriendRequest(requestFromId){
+  const me = load('rockUser');
+  let friends = getFriends();
+  // mark both sides as friends
+  friends = friends.map(f=>{
+    if(f.userId===me.id && f.friendId===requestFromId && f.status==='pending') return {...f,status:'friends'};
+    if(f.userId===requestFromId && f.friendId===me.id && f.status==='requested') return {...f,status:'friends'};
+    return f;
+  });
+  save('rockFriends', friends);
+  addNotification(requestFromId, `${me.fullName} accepted your friend request`, {type:'friend_accept', from:me.id});
+  renderFriends();
+}
+function declineFriendRequest(requestFromId){
+  const me = load('rockUser');
+  let friends = getFriends();
+  friends = friends.filter(f=> !( (f.userId===me.id && f.friendId===requestFromId && f.status==='pending') || (f.userId===requestFromId && f.friendId===me.id && f.status==='requested') ));
+  save('rockFriends', friends);
+  renderFriends();
+}
+function removeFriend(friendId){
+  const me = load('rockUser');
+  let friends = getFriends();
+  friends = friends.filter(f=> !( (f.userId===me.id && f.friendId===friendId) || (f.userId===friendId && f.friendId===me.id) ));
+  save('rockFriends', friends);
+  renderFriends();
+}
+function renderFriends(){
+  const friends = getFriends();
+  const me = load('rockUser');
+  const users = load('rockUsers',[]);
+  const list = document.getElementById('friendList');
+  list.innerHTML = '';
+  // show up to 6 friends
+  const myFriends = friends.filter(f=> f.userId===me.id && f.status==='friends').slice(0,6);
+  myFriends.forEach(f=>{
+    const u = users.find(x=> x.id===f.friendId);
+    const li = document.createElement('li');
+    li.innerHTML = `<span>${u ? u.fullName : 'Unknown'}</span><button class="btn-secondary" onclick="openChat('${u.id}')">Msg</button>`;
+    list.appendChild(li);
+  });
+  // show pending requests?
+  const pending = friends.filter(f=> f.userId===me.id && f.status==='pending');
+  if(pending.length>0){
+    const header = document.createElement('div'); header.className='small-muted'; header.textContent='Requests'; list.appendChild(header);
+    pending.forEach(p=>{
+      const u = users.find(x=> x.id===p.friendId);
+      const li = document.createElement('li'); li.innerHTML = `<span>${u.fullName}</span><span><button class="btn" onclick="acceptFriendRequest('${u.id}')">Accept</button> <button class="btn-secondary" onclick="declineFriendRequest('${u.id}')">Decline</button></span>`;
+      list.appendChild(li);
+    });
+  }
+}
+
+/* ---------- Posts ---------- */
+function loadPosts(){ return load('rockPosts', []) }
+function savePosts(p){ save('rockPosts', p) }
+
+function createPost(){
+  const me = load('rockUser');
+  if(!me){ openAuth(); return; }
+  const text = document.getElementById('postText').value.trim();
+  const file = document.getElementById('postImage').files[0];
+  if(!text && !file){ alert('Write something or attach an image'); return; }
+
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const posts = loadPosts();
+      const newPost = {id: uid(), userId: me.id, text, image: e.target.result, likes:[], comments:[], shares:0, createdAt: nowStr()};
+      posts.unshift(newPost);
+      savePosts(posts);
+      document.getElementById('postText').value = ''; document.getElementById('postImage').value = '';
+      renderPosts();
+    };
+    reader.readAsDataURL(file);
+  } else {
+    const posts = loadPosts();
+    const newPost = {id: uid(), userId: me.id, text, image:null, likes:[], comments:[], shares:0, createdAt: nowStr()};
+    posts.unshift(newPost);
+    savePosts(posts);
+    document.getElementById('postText').value = ''; document.getElementById('postImage').value = '';
+    renderPosts();
+  }
+}
+
+function renderPosts(){
+  const posts = loadPosts();
+  const users = load('rockUsers',[]);
+  const me = load('rockUser');
+  const container = document.getElementById('postsArea');
+  container.innerHTML = '';
+  posts.forEach(p=>{
+    const user = users.find(u=>u.id===p.userId) || {fullName:'Unknown', avatar:null};
+    const liked = p.likes.includes(me.id);
+    const postEl = document.createElement('div'); postEl.className='post';
+    postEl.innerHTML = `
+      <div class="post-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:48px;height:48px;border-radius:50%;overflow:hidden">${user.avatar? `<img src="${user.avatar}" style="width:100%;height:100%;">` : `<div style="display:flex;align-items:center;justify-content:center;height:48px">${(user.fullName||'U').split(' ').map(x=>x[0]).slice(0,2).join('')}</div>`}</div>
+          <div>
+            <div style="font-weight:700">${user.fullName}</div>
+            <div class="small-muted">${p.createdAt}</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:8px">${escapeHtml(p.text || '')}</div>
+      ${p.image? `<img class="post-img" src="${p.image}" />` : ''}
+      <div class="post-actions">
+        <div onclick="toggleLike('${p.id}', this)" style="cursor:pointer">${liked? '❤️ Liked' : '👍 Like'} <span class="count">${p.likes.length}</span></div>
+        <div onclick="toggleComments('${p.id}', this)" style="cursor:pointer">💬 Comment <span class="count">${p.comments.length}</span></div>
+        <div onclick="sharePost('${p.id}')" style="cursor:pointer">🔁 Share <span class="count">${p.shares}</span></div>
+        <div onclick="openPostOptions('${p.id}')" style="cursor:pointer">⋯</div>
+      </div>
+      <div id="comments-${p.id}" class="hidden" style="margin-top:8px">
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input id="comment-input-${p.id}" placeholder="Write a comment..." style="flex:1;padding:8px;border-radius:6px;border:1px solid #ddd"/>
+          <button class="btn" onclick="addComment('${p.id}')">Post</button>
+        </div>
+        <div id="comments-list-${p.id}" style="margin-top:8px"></div>
+      </div>
+    `;
+    container.appendChild(postEl);
+    // render comments
+    const cList = postEl.querySelector(`#comments-list-${p.id}`);
+    p.comments.forEach(c=>{
+      const cdiv = document.createElement('div'); cdiv.style.padding='6px 0';
+      const cu = users.find(u=>u.id===c.userId) || {fullName:'Unknown'};
+      cdiv.innerHTML = `<strong>${cu.fullName}</strong> <span class="small-muted">${c.createdAt}</span><div>${escapeHtml(c.text)}</div>`;
+      cList.appendChild(cdiv);
+    });
+  });
+}
+
+/* helper to escape */
+function escapeHtml(s){
+  if(!s) return '';
+  return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+}
+
+/* toggle like */
+function toggleLike(postId, el){
+  const me = load('rockUser');
+  if(!me) { openAuth(); return; }
+  const posts = loadPosts();
+  const p = posts.find(x=> x.id===postId);
+  if(!p) return;
+  if(p.likes.includes(me.id)){
+    p.likes = p.likes.filter(x=> x!==me.id);
+  } else {
+    p.likes.push(me.id);
+    addNotification(p.userId, `${me.fullName} liked your post`, {type:'like', from: me.id, postId});
+  }
+  savePosts(posts);
+  renderPosts();
+}
+
+/* comments */
+function toggleComments(postId){
+  const d = document.getElementById(`comments-${postId}`);
+  if(d) d.classList.toggle('hidden');
+}
+function addComment(postId){
+  const me = load('rockUser'); if(!me) return openAuth();
+  const input = document.getElementById(`comment-input-${postId}`);
+  if(!input.value.trim()) return;
+  const posts = loadPosts();
+  const p = posts.find(x=> x.id===postId);
+  p.comments.push({id:uid(), userId:me.id, text: input.value.trim(), createdAt: nowStr()});
+  savePosts(posts);
+  addNotification(p.userId, `${me.fullName} commented on your post`, {type:'comment', from:me.id, postId});
+  input.value=''; renderPosts();
+}
+
+/* share */
+function sharePost(postId){
+  const me = load('rockUser'); if(!me) return openAuth();
+  let posts = loadPosts();
+  const p = posts.find(x=> x.id===postId);
+  const shared = {...p, id: uid(), userId: me.id, createdAt: nowStr(), shares:0};
+  p.shares = (p.shares||0) + 1;
+  posts.unshift(shared);
+  savePosts(posts);
+  addNotification(p.userId, `${me.fullName} shared your post`, {type:'share', from:me.id, postId});
+  renderPosts();
+}
+
+/* post options (delete if owner) */
+function openPostOptions(postId){
+  const posts = loadPosts();
+  const p = posts.find(x=> x.id===postId);
+  const me = load('rockUser');
+  let html = `<div style="padding:8px">`;
+  if(p.userId===me.id) html += `<button class="btn" onclick="deletePost('${postId}')">Delete Post</button>`;
+  else {
+    html += `<button class="btn-secondary" onclick="sendMessageToUser('${p.userId}')">Message Owner</button>`;
+    html += `<button class="btn-secondary" onclick="reportPost('${postId}')">Report</button>`;
+  }
+  html += ` <button class="btn-secondary" onclick="closeSmall()">Close</button></div>`;
+  showSmallModal(html);
+}
+function deletePost(id){ let posts = loadPosts(); posts = posts.filter(p=> p.id!==id); savePosts(posts); closeSmall(); renderPosts(); }
+function reportPost(id){ alert('Post reported (demo)'); closeSmall(); }
+
+/* ---------- Notifications ---------- */
+function addNotification(userId, text, meta = {}){
+  const notes = load('rockNotifications', []);
+  notes.unshift({id:uid(), userId, text, meta, createdAt: nowStr(), read:false});
+  save('rockNotifications', notes);
+  renderNotifications();
+  updateNotifCount();
+}
+function renderNotifications(){
+  const notes = load('rockNotifications', []);
+  const me = load('rockUser'); if(!me) return;
+  const list = document.getElementById('notifList');
+  list.innerHTML = '';
+  const mine = notes.filter(n=> n.userId===me.id).slice(0,6);
+  mine.forEach(n=>{
+    const div = document.createElement('div'); div.style.padding='6px 0';
+    div.innerHTML = `<div style="display:flex;justify-content:space-between"><div>${escapeHtml(n.text)}</div><div class="small-muted">${n.createdAt}</div></div>`;
+    list.appendChild(div);
+  });
+}
+function openNotifications(){ showSmallModal(`<h4>Notifications</h4><div id="notifs"></div><button class="btn-secondary" onclick="closeSmall()">Close</button>`); const me=load('rockUser'); const notes = load('rockNotifications',[]).filter(n=> n.userId===me.id); let html=''; notes.forEach(n=> html+=`<div style="border-bottom:1px solid #eee;padding:6px 0">${escapeHtml(n.text)} <div class="small-muted">${n.createdAt}</div></div>`); document.getElementById('notifs').innerHTML = html; markAllRead(); updateNotifCount(); }
+function markAllRead(){ let notes = load('rockNotifications',[]); const me = load('rockUser'); notes = notes.map(n=> n.userId===me.id? {...n, read:true}: n); save('rockNotifications', notes); }
+function updateNotifCount(){ const me = load('rockUser'); if(!me) { document.getElementById('notifCount').textContent=''; return; } const notes = load('rockNotifications',[]); const c = notes.filter(n=> n.userId===me.id && !n.read).length; document.getElementById('notifCount').textContent = c? c : ''; }
+
+/* ---------- Messages ---------- */
+function renderMessagesList(){
+  const me = load('rockUser'); if(!me) return;
+  const friends = getFriends().filter(f=> f.userId===me.id && f.status==='friends');
+  const users = load('rockUsers',[]);
+  const list = document.getElementById('msgFriendList'); list.innerHTML='';
+  friends.forEach(f=>{
+    const u = users.find(x=> x.id===f.friendId);
+    const li = document.createElement('li'); li.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><span>${u.fullName}</span><span><button class="btn" onclick="openChat('${u.id}')">Open</button></span></div>`;
+    list.appendChild(li);
+  });
+  renderMessagesAreaHidden();
+}
+function openChat(friendId){
+  switchTab('messages');
+  openChatWith(friendId);
+}
+let currentChatWith = null;
+function openChatWith(friendId){
+  const me = load('rockUser'); if(!me) return;
+  currentChatWith = friendId;
+  const users = load('rockUsers',[]);
+  const friend = users.find(u=> u.id===friendId);
+  document.getElementById('chatWith').textContent = friend ? friend.fullName : 'Unknown';
+  const messages = load('rockMessages', {});
+  const key = chatKey(me.id, friendId);
+  const conv = messages[key] || [];
+  const area = document.getElementById('chatArea'); area.innerHTML='';
+  conv.forEach(m=>{
+    const div = document.createElement('div'); div.style.margin='6px 0'; div.innerHTML = `<div style="font-size:12px" class="small-muted">${m.time}</div><div>${m.from===me.id? '<div style="text-align:right">'+escapeHtml(m.text)+'</div>' : escapeHtml(m.text)}</div>`;
+    area.appendChild(div);
+  });
+  area.scrollTop = area.scrollHeight;
+}
+function chatKey(a,b){ return [a,b].sort().join('__'); }
+function sendMessage(){
+  const me = load('rockUser'); if(!me) return;
+  if(!currentChatWith){ alert('Select a friend'); return; }
+  const text = document.getElementById('chatInput').value.trim();
+  if(!text) return;
+  const messages = load('rockMessages', {});
+  const key = chatKey(me.id, currentChatWith);
+  messages[key] = messages[key] || [];
+  messages[key].push({id:uid(), from:me.id, to:currentChatWith, text, time: nowStr()});
+  save('rockMessages', messages);
+  addNotification(currentChatWith, `${me.fullName} sent you a message`, {type:'message', from:me.id});
+  document.getElementById('chatInput').value = '';
+  openChatWith(currentChatWith);
+}
+function renderMessagesAreaHidden(){ document.getElementById('messagesArea').classList.add('hidden'); }
+
+/* quick send message to user */
+function sendMessageToUser(userId){
+  openChatWith(userId);
+  closeSmall();
+  switchTab('messages');
+}
+
+/* ---------- Groups ---------- */
+function renderGroups(){
+  const groups = load('rockGroups', []);
+  const wrap = document.getElementById('groupList');
+  wrap.innerHTML = '';
+  groups.slice(0,6).forEach(g=>{
+    const d = document.createElement('div'); d.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div>${g.name}</div><button class="btn-secondary" onclick="openGroup('${g.id}')">Open</button></div>`;
+    wrap.appendChild(d);
+  });
+  // also fill groups area
+  const gspace = document.getElementById('groupsSpace'); if(gspace) gspace.innerHTML = groups.map(g=> `<div class="card" style="margin-bottom:8px"><strong>${g.name}</strong><div class="small-muted">${g.desc || ''}</div><button class="btn" onclick="openGroup('${g.id}')">Open Group</button></div>`).join('');
+}
+function showCreateGroup(){
+  showSmallModal(`<h4>Create Group</h4>
+    <input id="newGroupName" placeholder="Group name" />
+    <input id="newGroupDesc" placeholder="Short description" />
+    <div style="margin-top:8px"><button class="btn" onclick="createGroup()">Create</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div>`);
+}
+function createGroup(){
+  const name = document.getElementById('newGroupName').value.trim();
+  const desc = document.getElementById('newGroupDesc').value.trim();
+  if(!name) return alert('Provide a name');
+  const groups = load('rockGroups', []);
+  groups.unshift({id: uid(), name, desc, members:[ load('rockUser').id ], posts:[]});
+  save('rockGroups', groups);
+  closeSmall();
+  renderGroups();
+}
+function openGroup(id){
+  const groups = load('rockGroups',[]);
+  const g = groups.find(x=> x.id===id);
+  if(!g) return alert('Group not found');
+  let html = `<h3>${g.name}</h3><div class="small-muted">${g.desc||''}</div><hr/><div><textarea id="groupPostText" placeholder="Post to group"></textarea><div style="margin-top:6px"><button class="btn" onclick="postToGroup('${g.id}')">Post</button> <button class="btn-secondary" onclick="closeSmall()">Close</button></div></div><div id="groupPostsArea" style="margin-top:10px"></div>`;
+  showSmallModal(html);
+  // render posts
+  setTimeout(()=> renderGroupPosts(g.id), 50);
+}
+function postToGroup(groupId){
+  const t = document.getElementById('groupPostText').value.trim();
+  if(!t) return;
+  const groups = load('rockGroups', []);
+  const g = groups.find(x=> x.id===groupId);
+  g.posts.unshift({id: uid(), userId: load('rockUser').id, text: t, createdAt: nowStr(), comments:[], likes:[]});
+  save('rockGroups', groups);
+  renderGroupPosts(groupId);
+  addNotificationToGroupMembers(g, `${load('rockUser').fullName} posted in group ${g.name}`, {type:'group_post', groupId});
+}
+function renderGroupPosts(groupId){
+  const groups = load('rockGroups', []);
+  const g = groups.find(x=> x.id===groupId);
+  const area = document.getElementById('groupPostsArea');
+  if(!area) return;
+  area.innerHTML = g.posts.map(p=> `<div style="padding:6px;border-bottom:1px solid #eee"><strong>${getUserName(p.userId)}</strong> <div class="small-muted">${p.createdAt}</div><div>${escapeHtml(p.text)}</div></div>`).join('');
+}
+function addNotificationToGroupMembers(group, text, meta){
+  group.members.forEach(memberId => addNotification(memberId, text, meta));
+}
+
+/* ---------- Events ---------- */
+function openCreateEvent(){
+  showSmallModal(`<h4>Create Event</h4>
+    <input id="evTitle" placeholder="Event title" />
+    <input id="evDate" type="date" />
+    <input id="evLocation" placeholder="Location" />
+    <div style="margin-top:8px"><button class="btn" onclick="createEvent()">Create</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div>`);
+}
+function createEvent(){
+  const title = document.getElementById('evTitle').value.trim();
+  const date = document.getElementById('evDate').value;
+  const loc = document.getElementById('evLocation').value.trim();
+  if(!title||!date) return alert('Fill title and date');
+  const events = load('rockEvents', []);
+  const ev = {id: uid(), title, date, location:loc, createdBy:load('rockUser').id, attendees:[], interested:[]};
+  events.unshift(ev); save('rockEvents', events); closeSmall(); renderEvents();
+}
+function rsvp(eventId, type){
+  const me = load('rockUser'); if(!me) return;
+  const events = load('rockEvents', []);
+  const ev = events.find(e=> e.id===eventId);
+  if(type==='going'){ if(!ev.attendees.includes(me.id)) ev.attendees.push(me.id); ev.interested = ev.interested.filter(x=> x!==me.id); }
+  else { if(!ev.interested.includes(me.id)) ev.interested.push(me.id); ev.attendees = ev.attendees.filter(x=> x!==me.id); }
+  save('rockEvents', events); renderEvents();
+}
+function renderEvents(){
+  const events = load('rockEvents', []);
+  const area = document.getElementById('eventList');
+  if(!area) return;
+  area.innerHTML = events.map(e=> `<div class="card" style="margin-bottom:8px"><strong>${e.title}</strong><div class="small-muted">${e.date} • ${e.location}</div><div style="margin-top:8px"><button class="btn" onclick="rsvp('${e.id}','going')">Going</button> <button class="btn-secondary" onclick="rsvp('${e.id}','interested')">Interested</button></div></div>`).join('');
+}
+
+/* ---------- Marketplace ---------- */
+function createListing(){
+  const title = document.getElementById('itemTitle').value.trim();
+  const price = document.getElementById('itemPrice').value;
+  const file = document.getElementById('itemImage').files[0];
+  if(!title||!price||!file) return alert('Please add title, price and image');
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const market = load('rockMarketplace', []);
+    market.unshift({id:uid(), title, price, image:e.target.result, seller: load('rockUser').id, createdAt: nowStr()});
+    save('rockMarketplace', market);
+    renderMarketplace();
+    document.getElementById('itemTitle').value=''; document.getElementById('itemPrice').value=''; document.getElementById('itemImage').value='';
+  };
+  reader.readAsDataURL(file);
+}
+function renderMarketplace(){
+  const market = load('rockMarketplace', []);
+  const area = document.getElementById('marketList');
+  const right = document.getElementById('rightMarket');
+  area.innerHTML = market.map(it=> `<div class="card" style="margin-bottom:8px"><div style="display:flex;gap:8px"><img src="${it.image}" style="width:120px;height:90px;object-fit:cover;border-radius:6px"/> <div><strong>${escapeHtml(it.title)}</strong><div class="small-muted">K${it.price}</div><div style="margin-top:8px"><button class="btn" onclick="messageSeller('${it.seller}')">Message Seller</button></div></div></div></div>`).join('');
+  right.innerHTML = market.slice(0,3).map(it=> `<div style="display:flex;gap:8px;margin-bottom:8px"><img src="${it.image}" style="width:50px;height:40px;object-fit:cover;border-radius:4px"/><div><div>${escapeHtml(it.title)}</div><div class="small-muted">K${it.price}</div></div></div>`).join('');
+}
+function messageSeller(sellerId){ sendMessageToUser(sellerId); }
+
+/* ---------- Profile edit / avatar ---------- */
+function editProfile(){
+  const me = load('rockUser');
+  document.getElementById('editFullName').value = me.fullName;
+  document.getElementById('editStudentNumber').value = me.studentNumber || '';
+  document.getElementById('editProgramYear').value = me.programYear || '';
+  document.getElementById('editPhone').value = me.phone || '';
+  document.getElementById('editMarital').value = me.marital || 'Single';
+  document.getElementById('editAvatarWrap').innerHTML = `<div style="margin-bottom:6px"><div class="avatar" style="width:120px;height:120px">${avatarHTML(me)}</div><input type="file" id="newAvatar" accept="image/*" /></div>`;
+  switchTab('profile'); document.getElementById('myProfileArea').classList.remove('hidden');
+}
+function saveProfileEdits(){
+  const users = load('rockUsers', []);
+  const me = load('rockUser');
+  const u = users.find(x=> x.id===me.id);
+  u.fullName = document.getElementById('editFullName').value.trim();
+  u.studentNumber = document.getElementById('editStudentNumber').value.trim();
+  u.programYear = document.getElementById('editProgramYear').value.trim();
+  u.phone = document.getElementById('editPhone').value.trim();
+  u.marital = document.getElementById('editMarital').value;
+  const file = document.getElementById('newAvatar')?.files?.[0];
+  if(file){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      u.avatar = e.target.result;
+      finalizeSaveProfile(users, u);
+    };
+    reader.readAsDataURL(file);
+  } else finalizeSaveProfile(users,u);
+}
+function finalizeSaveProfile(users,u){
+  save('rockUsers', users);
+  localStorage.setItem('rockUser', JSON.stringify(u));
+  initApp();
+  alert('Profile updated');
+}
+
+/* edit avatar via left avatar click */
+function editAvatar(){
+  showSmallModal(`<div><h4>Change Avatar</h4><input type="file" id="avatarFile" accept="image/*" /><div style="margin-top:8px"><button class="btn" onclick="saveAvatar()">Save</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div></div>`);
+}
+function saveAvatar(){
+  const file = document.getElementById('avatarFile').files[0];
+  if(!file) return alert('Choose an image');
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const users = load('rockUsers', []);
+    const me = load('rockUser');
+    const u = users.find(x=> x.id===me.id);
+    u.avatar = e.target.result;
+    save('rockUsers', users);
+    localStorage.setItem('rockUser', JSON.stringify(u));
+    closeSmall(); initApp();
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Edit cover photo from profile area */
+function editCover(){
+  showSmallModal(`<div><h4>Change Cover Photo</h4><input type="file" id="coverFile" accept="image/*" /><div style="margin-top:8px"><button class="btn" onclick="saveCover()">Save</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div></div>`);
+}
+function saveCover(){
+  const file = document.getElementById('coverFile').files[0];
+  if(!file) return alert('Choose an image');
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const users = load('rockUsers', []);
+    const me = load('rockUser');
+    const u = users.find(x=> x.id===me.id);
+    u.cover = e.target.result;
+    save('rockUsers', users);
+    localStorage.setItem('rockUser', JSON.stringify(u));
+    closeSmall(); initApp();
+  };
+  reader.readAsDataURL(file);
+}
+
+/* Edit profile photo from profile area */
+function editProfilePhoto(){
+  showSmallModal(`<div><h4>Change Profile Photo</h4><input type="file" id="profilePhotoFile" accept="image/*" /><div style="margin-top:8px"><button class="btn" onclick="saveProfilePhoto()">Save</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div></div>`);
+}
+function saveProfilePhoto(){
+  const file = document.getElementById('profilePhotoFile').files[0];
+  if(!file) return alert('Choose an image');
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const users = load('rockUsers', []);
+    const me = load('rockUser');
+    const u = users.find(x=> x.id===me.id);
+    u.avatar = e.target.result;
+    save('rockUsers', users);
+    localStorage.setItem('rockUser', JSON.stringify(u));
+    closeSmall(); initApp();
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- Settings ---------- */
+function openSettings(){
+  showSmallModal(`<h4>Settings</h4>
+    <div><button class="btn" onclick="changePasswordPrompt()">Change Password</button></div>
+    <div style="margin-top:8px"><button class="btn-secondary" onclick="deleteAccount()">Delete Account</button></div>
+    <div style="margin-top:8px"><button class="btn-secondary" onclick="closeSmall()">Close</button></div>`);
+}
+function changePasswordPrompt(){
+  showSmallModal(`<div><h4>Change Password</h4><input id="oldPwd" placeholder="Old password" type="password"/><input id="newPwd" placeholder="New password" type="password" /><div style="margin-top:8px"><button class="btn" onclick="changePassword()">Change</button> <button class="btn-secondary" onclick="closeSmall()">Cancel</button></div></div>`);
+}
+function changePassword(){
+  const oldP = document.getElementById('oldPwd').value;
+  const newP = document.getElementById('newPwd').value;
+  const users = load('rockUsers',[]);
+  const me = load('rockUser');
+  const u = users.find(x=> x.id===me.id);
+  if(u.password !== oldP) return alert('Old password incorrect');
+  u.password = newP;
+  save('rockUsers', users); localStorage.setItem('rockUser', JSON.stringify(u));
+  closeSmall(); alert('Password changed');
+}
+function deleteAccount(){
+  if(!confirm('Delete your account? This cannot be undone in demo.')) return;
+  const users = load('rockUsers',[]).filter(x=> x.id !== load('rockUser').id);
+  save('rockUsers', users);
+  doLogout();
+}
+
+/* ---------- Search ---------- */
+function handleSearch(q){
+  q = q.trim().toLowerCase();
+  const users = load('rockUsers',[]);
+  const posts = loadPosts();
+  if(!q){ renderPosts(); return; }
+  // show users & posts
+  const matchedUsers = users.filter(u=> u.fullName.toLowerCase().includes(q) || (u.studentNumber||'').toLowerCase().includes(q));
+  const matchedPosts = posts.filter(p=> (p.text||'').toLowerCase().includes(q));
+  // show small modal
+  let html = `<h4>Search results for "${escapeHtml(q)}"</h4>`;
+  html += `<div><strong>People</strong><div>${matchedUsers.map(u=> `<div style="padding:6px 0">${u.fullName} <button class="btn" onclick="viewUser('${u.id}')">View</button></div>`).join('') || '<div class="small-muted">No people found</div>'}</div>`;
+  html += `<hr/><div><strong>Posts</strong><div>${matchedPosts.map(p=> `<div style="padding:6px 0">${escapeHtml(p.text||'')} <div class="small-muted">${p.createdAt}</div></div>`).join('') || '<div class="small-muted">No posts found</div>'}</div></div>`;
+  showSmallModal(html + `<div style="margin-top:8px"><button class="btn-secondary" onclick="closeSmall()">Close</button></div>`);
+}
+function viewUser(userId){
+  const users = load('rockUsers',[]);
+  const u = users.find(x=> x.id===userId);
+  if(!u) return;
+  showSmallModal(`<div style="display:flex;gap:12px"><div style="width:120px">${u.avatar? `<img src="${u.avatar}" style="width:120px;height:120px;border-radius:8px;object-fit:cover"/>` : `<div class="avatar" style="width:120px;height:120px">${(u.fullName||'').split(' ').map(x=>x[0]).slice(0,2).join('')}</div>`}</div><div><strong>${u.fullName}</strong><div class="small-muted">${u.programYear||''}</div><div style="margin-top:8px"><button class="btn" onclick="sendFriendRequest('${u.id}')">Add Friend</button> <button class="btn-secondary" onclick="messageSeller('${u.id}')">Message</button></div></div></div><div style="margin-top:8px"><button class="btn-secondary" onclick="closeSmall()">Close</button></div>`);
+}
+
+/* ---------- Utilities small modal ---------- */
+function showSmallModal(html){
+  const sm = document.getElementById('smallModal');
+  sm.innerHTML = html;
+  sm.classList.remove('hidden');
+}
+function closeSmall(){ const sm=document.getElementById('smallModal'); sm.classList.add('hidden'); sm.innerHTML=''; }
+
+/* ---------- Misc UI ---------- */
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', t.getAttribute('data-tab')===tab));
+  document.getElementById('feedArea').classList.toggle('hidden', tab!=='feed');
+  document.getElementById('messagesArea').classList.toggle('hidden', tab!=='messages');
+  document.getElementById('marketArea').classList.toggle('hidden', tab!=='market');
+  document.getElementById('eventsArea').classList.toggle('hidden', tab!=='events');
+  document.getElementById('groupsArea').classList.toggle('hidden', tab!=='groups');
+  document.getElementById('myProfileArea').classList.toggle('hidden', tab!=='profile');
+}
+
+/* ---------- Shortcuts click handlers, API helper & countries loader ---------- */
+
+function apiFetch(path, options = {}){
+  const base = '../BackEnd/api/';
+  const url = base + path;
+  return fetch(url, options).then(async res=>{
+    const text = await res.text();
+    try{ return JSON.parse(text); }catch(e){ return text; }
+  });
+}
+
+function openDashboard(){
+  // store current user and cover into localStorage for the dashboard to consume
+  try{
+    const me = load('rockUser', null);
+    if(me) localStorage.setItem('vu_dashboard_user', JSON.stringify(me));
+    const bg = me && (me.cover || me.avatar || me.profilePhoto) ? (me.cover || me.avatar || me.profilePhoto) : '';
+    localStorage.setItem('vu_dashboard_bg', bg);
+  }catch(e){ console.warn('Could not persist dashboard user', e); }
+
+  // try to open Vision UI dashboard if present; otherwise open local fallback dashboard
+  const visionPath = 'vision-ui-dashboard-chakra-main/public/index.html';
+  fetch(visionPath, {method:'HEAD'}).then(r=>{
+    if(r.ok) window.open(visionPath, '_blank');
+    else window.open('dashboard.html', '_blank');
+  }).catch(()=> window.open('dashboard.html', '_blank'));
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  const map = {
+    // FindHouse opens the user-requested alias `homefinder.html`
+    'icon-findhouse': 'homefinder.html',
+    'icon-library': 'forums/library.html',
+    'icon-virtualclass': 'forums/virtual_classroom.html',
+    'icon-dating': 'forums/dating.html'
+  };
+  Object.keys(map).forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('click', ()=>{
+      // navigate to the forum page (full page load)
+      window.location.href = map[id];
+    });
+  });
+
+  // profile area edit buttons
+  const editCoverBtn = document.getElementById('edit-cover-btn');
+  const editPhotoBtn = document.getElementById('edit-photo-btn');
+  if(editCoverBtn) editCoverBtn.addEventListener('click', editCover);
+  if(editPhotoBtn) editPhotoBtn.addEventListener('click', editProfilePhoto);
+
+  // load countries.json to populate nationality selects
+  (async function loadCountries(){
+    let data = null;
+    try{
+      const res = await fetch('data/countries.json');
+      if(res.ok) data = await res.json();
+    }catch(e){ /* fetch failed, we'll use a fallback list */ }
+
+    if(!data){
+      // fallback country list (A-Z) — trimmed but covers most countries
+      data = [
+        {"name":"Afghanistan"},{"name":"Albania"},{"name":"Algeria"},{"name":"Andorra"},{"name":"Angola"},
+        {"name":"Antigua and Barbuda"},{"name":"Argentina"},{"name":"Armenia"},{"name":"Australia"},{"name":"Austria"},
+        {"name":"Azerbaijan"},{"name":"Bahamas"},{"name":"Bahrain"},{"name":"Bangladesh"},{"name":"Barbados"},
+        {"name":"Belarus"},{"name":"Belgium"},{"name":"Belize"},{"name":"Benin"},{"name":"Bhutan"},
+        {"name":"Bolivia"},{"name":"Bosnia and Herzegovina"},{"name":"Botswana"},{"name":"Brazil"},{"name":"Brunei"},
+        {"name":"Bulgaria"},{"name":"Burkina Faso"},{"name":"Burundi"},{"name":"Cambodia"},{"name":"Cameroon"},
+        {"name":"Canada"},{"name":"Cape Verde"},{"name":"Central African Republic"},{"name":"Chad"},{"name":"Chile"},
+        {"name":"China"},{"name":"Colombia"},{"name":"Comoros"},{"name":"Congo (Republic)"},{"name":"Congo (DRC)"},
+        {"name":"Costa Rica"},{"name":"Côte d'Ivoire"},{"name":"Croatia"},{"name":"Cuba"},{"name":"Cyprus"},
+        {"name":"Czechia"},{"name":"Denmark"},{"name":"Djibouti"},{"name":"Dominica"},{"name":"Dominican Republic"},
+        {"name":"Ecuador"},{"name":"Egypt"},{"name":"El Salvador"},{"name":"Equatorial Guinea"},{"name":"Eritrea"},
+        {"name":"Estonia"},{"name":"Eswatini"},{"name":"Ethiopia"},{"name":"Fiji"},{"name":"Finland"},
+        {"name":"France"},{"name":"Gabon"},{"name":"Gambia"},{"name":"Georgia"},{"name":"Germany"},
+        {"name":"Ghana"},{"name":"Greece"},{"name":"Grenada"},{"name":"Guatemala"},{"name":"Guinea"},
+        {"name":"Guinea-Bissau"},{"name":"Guyana"},{"name":"Haiti"},{"name":"Honduras"},{"name":"Hungary"},
+        {"name":"Iceland"},{"name":"India"},{"name":"Indonesia"},{"name":"Iran"},{"name":"Iraq"},
+        {"name":"Ireland"},{"name":"Israel"},{"name":"Italy"},{"name":"Jamaica"},{"name":"Japan"},
+        {"name":"Jordan"},{"name":"Kazakhstan"},{"name":"Kenya"},{"name":"Kiribati"},{"name":"Kosovo"},
+        {"name":"Kuwait"},{"name":"Kyrgyzstan"},{"name":"Laos"},{"name":"Latvia"},{"name":"Lebanon"},
+        {"name":"Lesotho"},{"name":"Liberia"},{"name":"Libya"},{"name":"Liechtenstein"},{"name":"Lithuania"},
+        {"name":"Luxembourg"},{"name":"Madagascar"},{"name":"Malawi"},{"name":"Malaysia"},{"name":"Maldives"},
+        {"name":"Mali"},{"name":"Malta"},{"name":"Marshall Islands"},{"name":"Mauritania"},{"name":"Mauritius"},
+        {"name":"Mexico"},{"name":"Micronesia"},{"name":"Moldova"},{"name":"Monaco"},{"name":"Mongolia"},
+        {"name":"Montenegro"},{"name":"Morocco"},{"name":"Mozambique"},{"name":"Myanmar"},{"name":"Namibia"},
+        {"name":"Nauru"},{"name":"Nepal"},{"name":"Netherlands"},{"name":"New Zealand"},{"name":"Nicaragua"},
+        {"name":"Niger"},{"name":"Nigeria"},{"name":"North Korea"},{"name":"North Macedonia"},{"name":"Norway"},
+        {"name":"Oman"},{"name":"Pakistan"},{"name":"Palau"},{"name":"Panama"},{"name":"Papua New Guinea"},
+        {"name":"Paraguay"},{"name":"Peru"},{"name":"Philippines"},{"name":"Poland"},{"name":"Portugal"},
+        {"name":"Qatar"},{"name":"Romania"},{"name":"Russia"},{"name":"Rwanda"},{"name":"Saint Kitts and Nevis"},
+        {"name":"Saint Lucia"},{"name":"Saint Vincent and the Grenadines"},{"name":"Samoa"},{"name":"San Marino"},{"name":"Sao Tome and Principe"},
+        {"name":"Saudi Arabia"},{"name":"Senegal"},{"name":"Serbia"},{"name":"Seychelles"},{"name":"Sierra Leone"},
+        {"name":"Singapore"},{"name":"Slovakia"},{"name":"Slovenia"},{"name":"Solomon Islands"},{"name":"Somalia"},
+        {"name":"South Africa"},{"name":"South Korea"},{"name":"South Sudan"},{"name":"Spain"},{"name":"Sri Lanka"},
+        {"name":"Sudan"},{"name":"Suriname"},{"name":"Sweden"},{"name":"Switzerland"},{"name":"Syria"},
+        {"name":"Taiwan"},{"name":"Tajikistan"},{"name":"Tanzania"},{"name":"Thailand"},{"name":"Timor-Leste"},
+        {"name":"Togo"},{"name":"Tonga"},{"name":"Trinidad and Tobago"},{"name":"Tunisia"},{"name":"Turkey"},
+        {"name":"Turkmenistan"},{"name":"Tuvalu"},{"name":"Uganda"},{"name":"Ukraine"},{"name":"United Arab Emirates"},
+        {"name":"United Kingdom"},{"name":"United States"},{"name":"Uruguay"},{"name":"Uzbekistan"},{"name":"Vanuatu"},
+        {"name":"Vatican City"},{"name":"Venezuela"},{"name":"Vietnam"},{"name":"Yemen"},{"name":"Zambia"},{"name":"Zimbabwe"}
+      ];
+    }
+      const suNat = document.getElementById('suNationality');
+      const suProv = document.getElementById('suProvince');
+      if(!suNat) return;
+      // sort A-Z by name
+      data.sort((a,b)=> a.name.localeCompare(b.name));
+      data.forEach(c=>{
+        const o = document.createElement('option'); o.value = c.code || c.name; o.textContent = c.name; suNat.appendChild(o);
+      });
+      suNat.addEventListener('change', ()=>{
+        const sel = data.find(x=> (x.code||x.name) === suNat.value);
+        suProv.innerHTML = '';
+        if(sel && sel.states){ sel.states.forEach(s=>{ const o=document.createElement('option'); o.value = s.code||s.name; o.textContent = s.name||s; suProv.appendChild(o); }); }
+      });
+  })();
+});
+
+/* ---------- Helper renderers ---------- */
+function getUserName(id){ const u=load('rockUsers',[]).find(x=> x.id===id); return u? u.fullName : 'Unknown'; }
+
+/* ---------- Small helpers ---------- */
+function openPostOptionsStub(){ alert('options'); }
+
+/* ---------- Open profile quick ---------- */
+function goToProfile(){ switchTab('profile'); }
+
+/* ---------- Notifications count ---------- */
+function updateNotifCount(){ const me=load('rockUser'); if(!me) return; const n=load('rockNotifications',[]).filter(x=> x.userId===me.id && !x.read).length; document.getElementById('notifCount').textContent=n? n : ''; }
+
+/* ---------- Init on load ---------- */
+initApp();
+
+// If page opened with ?openProfile=1 then open the profile tab (or prompt login)
+try{
+  const params = new URLSearchParams(window.location.search);
+  if(params.get('openProfile') === '1'){
+    const me = load('rockUser', null);
+    if(me) switchTab('profile'); else openAuth();
+  }
+}catch(e){ /* ignore */ }
+
+/* ---------- Extra: demo users helper ---------- */
+(function ensureDemoUsersExist(){
+  const users = load('rockUsers',[]);
+  if(!users.some(u=>u.fullName==='Demo User')){ users.push({id: uid(), fullName:'Demo User', studentNumber:'D100', programYear:'Demo', phone:'000', password:'demo'}); save('rockUsers', users); }
+})();
+
+/* ---------- Helpers used in code but defined later ---------- */
+function openFriends(){ showSmallModal('<h4>All Friends</h4><div id="allFriendsList"></div><div style="margin-top:8px"><button class="btn-secondary" onclick="closeSmall()">Close</button></div>'); const me=load('rockUser'); const fs = getFriends().filter(f=> f.userId===me.id && f.status==='friends'); const users = load('rockUsers',[]); document.getElementById('allFriendsList').innerHTML = fs.map(f=> `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">${users.find(u=> u.id===f.friendId)?.fullName || 'Unknown'}<span><button class="btn" onclick="openChat('${f.friendId}')">Msg</button> <button class="btn-secondary" onclick="removeFriend('${f.friendId}')">Remove</button></span></div>`).join(''); }
+function renderMessagesListGlobal(){ renderMessagesList(); }
+function renderMessagesArea(){
+  document.getElementById('messagesArea').classList.remove('hidden');
+}
+function renderMessagesList(){ renderMessagesListGlobal(); }
+function renderMarketplace(){ renderMarketplace(); } // re-declare safe
+function renderEvents(){ renderEvents(); }
+function renderGroups(){ renderGroups(); }
+
+/* ---------- Small utilities to keep console quiet ---------- */
+window.addEventListener('storage', ()=>{ /* sync across tabs if needed */ initApp(); });
+
+</script>
+
+</body>
+</html>
